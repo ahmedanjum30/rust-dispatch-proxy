@@ -1,6 +1,6 @@
 [package]
 name = "rust-dispatch-proxy"
-version = "1.5.1"
+version = "1.5.2"
 edition = "2024"
 rust-version = "1.88"
 description = "Combine several internet connections into one: a load-balancing SOCKS5 + HTTP proxy with an optional system-wide TUN mode"
@@ -25,7 +25,10 @@ name = "rust-dispatch-proxy"
 path = "src/main.rs"
 
 [features]
-default = ["tun"]
+default = ["tun", "status-page"]
+# The status page in a browser (/status). proxy-gui.exe leaves it out: its
+# window shows the same numbers. /status.json is always served.
+status-page = []
 # System-wide mode (-tun). Build with --no-default-features for a smaller
 # binary that only offers the SOCKS5/HTTP proxy.
 tun = ["dep:tun", "dep:ipstack"]

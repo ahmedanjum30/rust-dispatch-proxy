@@ -1,5 +1,5 @@
 //! Starting and stopping the proxy, the start-at-login entry, and opening
-//! the status page or log.
+//! the log.
 
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;

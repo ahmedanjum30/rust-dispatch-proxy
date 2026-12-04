@@ -66,6 +66,7 @@ fn escape(s: &str) -> String {
     out
 }
 
+#[cfg(feature = "status-page")]
 pub(crate) const PAGE: &str = r#"<!doctype html>
 <html lang="en">
 <head>

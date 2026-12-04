@@ -171,12 +171,20 @@ pub(crate) async fn handle_http(mut client: TcpStream, balancer: Arc<Balancer>) 
     let early_body = &buf[head_len..];
 
     if let Some(content_type) = status_page(head) {
-        let body = if content_type == "application/json" {
-            crate::status::json(&balancer)
+        if content_type == "application/json" {
+            respond(&mut client, "200 OK", content_type, &crate::status::json(&balancer)).await;
         } else {
-            crate::status::PAGE.to_string()
-        };
-        respond(&mut client, "200 OK", content_type, &body).await;
+            #[cfg(feature = "status-page")]
+            respond(&mut client, "200 OK", content_type, crate::status::PAGE).await;
+            #[cfg(not(feature = "status-page"))]
+            respond(
+                &mut client,
+                "404 Not Found",
+                "text/plain; charset=utf-8",
+                "This build has no status page: the control panel window shows each connection's live speed.\n",
+            )
+            .await;
+        }
         return;
     }
 

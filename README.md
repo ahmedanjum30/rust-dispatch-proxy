@@ -37,7 +37,7 @@ It's a Rust rewrite of [go-dispatch-proxy](https://github.com/extremecoders-re/g
 - **Hands-off mode.** With `-auto` it finds every connection that can reach the internet by itself, and adds or drops links as cables, Wi-Fi and tethered phones come and go, **without restarting and without cutting open connections**. With `-system-proxy` it also switches the Windows proxy setting on and off for you.
 - **Racing links.** If a link hasn't connected within 300 ms (or 3× its usual connect time, if that's longer), the next link is tried alongside it and the first to connect wins. A flaky link costs a fraction of a second, not a timeout. The losing attempt finishes in the background, so a link that's only slower isn't punished, while one that hangs still times out and gets skipped.
 - **Automatic failover.** If a link fails, the next one is tried right away. A link that fails twice in a row is skipped for 10 seconds and is used again as soon as it works.
-- **Live status page.** Open `http://127.0.0.1:8080/status` to see each link's download and upload speed, open connections, connect time and failures, updated every second.
+- **Live status page** (command-line version; the control panel shows the same in its window). Open `http://127.0.0.1:8080/status` to see each link's download and upload speed, open connections, connect time and failures, updated every second.
 - **Fast failure.** It uses a 4-second connect timeout instead of the ~21-second Windows default.
 - **Traffic stays on the adapter you chose.** Outgoing sockets are pinned to the adapter itself (`IP_UNICAST_IF` / `SO_BINDTODEVICE`), not just to its IP address.
 - **Small and quiet.** It's a single static binary with no config file and no per-connection logging unless you ask for it.
@@ -112,8 +112,8 @@ Download `proxy-gui-<version>-<platform>.exe` from the Releases page and double-
 - **Switch connections on and off** with the tick box next to each one. It applies within a second, without restarting the proxy, and is remembered.
 - **Change the settings:** port, finding connections automatically or listing them yourself, managing the Windows proxy setting, and the race delay.
 - **Start it automatically when you log in.**
-- **Open the status page or the log.**
-- **Update itself.** Press **Check for updates**; if a newer release is out, **Update now** downloads it into the same folder under its name on GitHub (e.g. `proxy-gui-v1.4.3-x86_64-pc-windows-msvc.exe`) and hands over to it: the proxy restarts from the new file with exactly the options it was running with, start-at-login points at the new file, and the old file is deleted. It only checks when you press the button.
+- **Open the log.**
+- **Update itself.** Press **Check for updates**; if a newer release is out, **Update now** downloads it into the same folder under its name on GitHub (e.g. `proxy-gui-v1.4.3-x86_64-pc-windows-msvc.exe`) and hands over to it: the proxy restarts from the new file with exactly the options it was running with, start-at-login points at the new file, and the old file is deleted. The download is installed only if its SHA-256 checksum matches the release's. It only checks when you press the button, and it doesn't use GitHub's rate-limited API (it reads a small file on the project's website), so it keeps working on busy or shared connections.
 
 Settings are saved in `%APPDATA%\rust-dispatch-proxy`, along with the proxy's log. Closing the window doesn't stop the proxy. `proxy-gui.exe --background` starts the proxy with the saved settings without opening a window, and `proxy-gui.exe --stop` stops it. (TUN mode is only in the separate `rust-dispatch-proxy.exe`.)
 
