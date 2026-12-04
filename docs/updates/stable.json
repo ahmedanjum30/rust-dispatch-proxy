@@ -1,27 +1,27 @@
 {
-  "version": "1.5.1",
-  "tag": "v1.5.1",
-  "pageUrl": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/tag/v1.5.1",
+  "version": "1.5.2",
+  "tag": "v1.5.2",
+  "pageUrl": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/tag/v1.5.2",
   "files": {
-    "proxy-gui-v1.5.1-aarch64-pc-windows-msvc.exe": {
-      "url": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/download/v1.5.1/proxy-gui-v1.5.1-aarch64-pc-windows-msvc.exe",
-      "sha256": "405f814a17aa80b8fe8285736604d129af4d44fa096ac592aa948484aa66aefd"
+    "proxy-gui-v1.5.2-aarch64-pc-windows-msvc.exe": {
+      "url": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/download/v1.5.2/proxy-gui-v1.5.2-aarch64-pc-windows-msvc.exe",
+      "sha256": "89305756c16172ee1ae797f83fe7749a3778ea5ad02d0b63f5609fb2e4bf0908"
     },
-    "proxy-gui-v1.5.1-x86_64-pc-windows-msvc.exe": {
-      "url": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/download/v1.5.1/proxy-gui-v1.5.1-x86_64-pc-windows-msvc.exe",
-      "sha256": "121b814da9759414d4175282ebfe4ac4ed3ddd24e76f5795ec17420386bfd5d2"
+    "proxy-gui-v1.5.2-x86_64-pc-windows-msvc.exe": {
+      "url": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/download/v1.5.2/proxy-gui-v1.5.2-x86_64-pc-windows-msvc.exe",
+      "sha256": "2b54ad5cc6bad07d6854ebf7b1bb121488c7acd3755937cfece852975b112a6f"
     },
-    "rust-dispatch-proxy-v1.5.1-aarch64-pc-windows-msvc.zip": {
-      "url": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/download/v1.5.1/rust-dispatch-proxy-v1.5.1-aarch64-pc-windows-msvc.zip",
-      "sha256": "6ec8f4a79b50cca159ca9c8831c7b71bf414d4a79a498a6ba5d878dcc8836d3d"
+    "rust-dispatch-proxy-v1.5.2-aarch64-pc-windows-msvc.zip": {
+      "url": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/download/v1.5.2/rust-dispatch-proxy-v1.5.2-aarch64-pc-windows-msvc.zip",
+      "sha256": "413b1c8c7cf919b358f8c87cc7e0c65dadae844946884925d5f0d6079b17aeeb"
     },
-    "rust-dispatch-proxy-v1.5.1-x86_64-pc-windows-msvc.zip": {
-      "url": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/download/v1.5.1/rust-dispatch-proxy-v1.5.1-x86_64-pc-windows-msvc.zip",
-      "sha256": "b27203eb86c975cc834d291f7e43f33f1e51fef907e26fe97e5a30550855bea6"
+    "rust-dispatch-proxy-v1.5.2-x86_64-pc-windows-msvc.zip": {
+      "url": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/download/v1.5.2/rust-dispatch-proxy-v1.5.2-x86_64-pc-windows-msvc.zip",
+      "sha256": "30fca414807805953a56020fbe906de0cc550b5ef257d29832211b869127394e"
     },
-    "rust-dispatch-proxy-v1.5.1-x86_64-unknown-linux-gnu.tar.gz": {
-      "url": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/download/v1.5.1/rust-dispatch-proxy-v1.5.1-x86_64-unknown-linux-gnu.tar.gz",
-      "sha256": "17eaf7e5b38d13a3d1a4ae6f96e058ca84377b56b9e2da33c463e5d9a2ff2b9d"
+    "rust-dispatch-proxy-v1.5.2-x86_64-unknown-linux-gnu.tar.gz": {
+      "url": "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/download/v1.5.2/rust-dispatch-proxy-v1.5.2-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "4103173b9d22d526ada9c8a6852ee05f9867e4db08888ede5be803d09d645910"
     }
   }
 }
