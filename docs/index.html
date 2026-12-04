@@ -310,7 +310,6 @@
           <button class="btn" type="button" id="w-stop">Stop</button>
           <button class="btn" type="button" id="w-restart">Restart</button>
           <span class="gap"></span>
-          <button class="btn" type="button" id="w-status">Open status page</button>
           <button class="btn" type="button" id="w-log">Open log</button>
           <button class="btn" type="button" id="w-update">Check for updates</button>
         </div>
@@ -467,7 +466,7 @@
 
     function render() {
       $("w-start").disabled = running;
-      $("w-stop").disabled = $("w-restart").disabled = $("w-status").disabled = !running;
+      $("w-stop").disabled = $("w-restart").disabled = !running;
       var state = $("w-state");
       state.innerHTML = '<span class="dot">●</span> ' + (running ? "Running" : "Stopped");
       state.classList.toggle("stopped", !running);
@@ -509,7 +508,6 @@
     $("w-stop").addEventListener("click", function () { running = false; say(""); render(); $("w-start").focus({ preventScroll: true }); });
     $("w-start").addEventListener("click", function () { running = true; minutes = 0; say(""); render(); $("w-stop").focus({ preventScroll: true }); });
     $("w-restart").addEventListener("click", function () { minutes = 0; say("Restarted."); render(); });
-    $("w-status").addEventListener("click", function () { say("Opens http://127.0.0.1:8080/status in your browser: each connection's live speed."); });
     $("w-log").addEventListener("click", function () { say("Opens the log: which connections are in use, and any that fail."); });
     $("w-update").addEventListener("click", function () { say("Checking for updates..."); setTimeout(function () { say("You have the latest version (v1.5.1)."); }, 700); });
     Array.prototype.forEach.call(document.querySelectorAll(".w-settings button.row"), function (b) {

@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: write
+  # To request a GitHub Pages build after publishing the update manifest.
+  pages: write
 
 env:
   CARGO_TERM_COLOR: always
@@ -132,3 +134,48 @@ jobs:
           # This version's changes and how to install, above the generated list.
           body_path: notes.md
           generate_release_notes: true
+
+      # The manifest installed copies check for updates (docs/updates/stable.json
+      # on the website): the version, and each file's link and SHA-256. Written
+      # only now that the release's files are up, and read from GitHub Pages,
+      # which has no request limit (unlike GitHub's API).
+      - name: Write the update manifest
+        run: |
+          tag="$GITHUB_REF_NAME"
+          repo="https://github.com/$GITHUB_REPOSITORY"
+          jq -n --arg tag "$tag" --arg page "$repo/releases/tag/$tag" --arg base "$repo/releases/download/$tag" \
+            --rawfile sums artifacts/SHA256SUMS.txt '
+            ($sums | split("\n") | map(select(length > 0) | split(" ") | map(select(length > 0))
+              | {key: (.[1] | ltrimstr("*")), value: (.[0] | ascii_downcase)}) | from_entries) as $sha
+            | {version: ($tag | ltrimstr("v")), tag: $tag, pageUrl: $page,
+               files: ($sha | to_entries | map(select(.key != "SHA256SUMS.txt"))
+                 | map({key: .key, value: {url: ($base + "/" + .key), sha256: .value}}) | from_entries)}
+          ' > stable.json
+          cat stable.json
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: site
+      - name: Publish the update manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p site/docs/updates
+          # The website's version and download links move to this release too,
+          # now that its files exist.
+          old=$(jq -r '.tag // empty' site/docs/updates/stable.json 2>/dev/null || true)
+          if [ -n "$old" ] && [ "$old" != "$GITHUB_REF_NAME" ]; then
+            sed -i "s/${old}/${GITHUB_REF_NAME}/g; s/${old#v}/${GITHUB_REF_NAME#v}/g" site/docs/index.html
+          fi
+          cp stable.json site/docs/updates/stable.json
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/updates/stable.json docs/index.html
+          git commit -m "Update manifest for $GITHUB_REF_NAME" || { echo "Manifest unchanged"; exit 0; }
+          for attempt in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 5
+          done
+          # Pushes made with the workflow's token don't start a Pages build by themselves.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Could not request a Pages build; the next push to main publishes the manifest"

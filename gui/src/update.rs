@@ -1,12 +1,17 @@
-//! Checking GitHub for a newer release, and updating proxy-gui.exe in place.
+//! Checking for a newer release, and updating proxy-gui.exe in place.
 //!
-//! No GitHub API: it allows only 60 requests an hour per internet address,
-//! which shared or busy connections run out of. Instead, the "latest release"
-//! page redirects to the newest tag, and the download address follows from
-//! the tag.
+//! Where the newest version comes from, first answer wins:
+//!   1. The release manifest on the website (GitHub Pages), written by the
+//!      release workflow once the release's files are up: the version, and
+//!      each file's link and SHA-256. Static files on Pages have no request
+//!      limit, unlike GitHub's API (60 an hour, shared by every device on a
+//!      connection), which answered 403 when it ran out.
+//!   2. github.com's "latest release" page, which redirects to the newest tag.
+//!   3. GitHub's API, last.
 //!
-//! HTTPS goes through WinINet (part of Windows, and it follows the Windows
-//! proxy setting), so no extra libraries are needed.
+//! A download is installed only if its SHA-256 matches the manifest's.
+//! HTTPS goes through WinINet and hashing through Windows' own SHA-256, so
+//! no extra libraries are needed.
 
 use std::path::{Path, PathBuf};
 
@@ -19,14 +24,34 @@ use windows_sys::Win32::Networking::WinInet::{
 
 const REPO: &str = "https://github.com/ahmedanjum30/rust-dispatch-proxy";
 pub const RELEASES_PAGE: &str = "https://github.com/ahmedanjum30/rust-dispatch-proxy/releases/latest";
+/// Written by the release workflow (docs/updates/stable.json).
+const MANIFEST: &str = "https://ahmedanjum30.github.io/rust-dispatch-proxy/updates/stable.json";
+const API_LATEST: &str = "https://api.github.com/repos/ahmedanjum30/rust-dispatch-proxy/releases/latest";
 
-/// The newest release on GitHub.
+/// The newest release.
 #[derive(Clone)]
 pub struct Release {
     pub tag: String,
     pub page: String,
     /// This PC's proxy-gui download.
     pub download: String,
+    /// The download's SHA-256 (lowercase hex), when the manifest gave it.
+    pub sha256: Option<String>,
+}
+
+/// updates/stable.json on the website.
+#[derive(serde::Deserialize)]
+struct Manifest {
+    tag: String,
+    #[serde(rename = "pageUrl")]
+    page_url: Option<String>,
+    files: std::collections::HashMap<String, ManifestFile>,
+}
+
+#[derive(serde::Deserialize)]
+struct ManifestFile {
+    url: String,
+    sha256: String,
 }
 
 /// "v1.4.0" or "1.4.0" as numbers, for comparing.
@@ -52,7 +77,25 @@ impl Release {
             tag: tag.to_string(),
             page: format!("{REPO}/releases/tag/{tag}"),
             download: format!("{REPO}/releases/download/{tag}/{}", asset_name(tag)),
+            sha256: None,
         }
+    }
+
+    /// The release a manifest describes, with this PC's file and checksum.
+    fn from_manifest(m: Manifest) -> Result<Release, String> {
+        parse_version(&m.tag).ok_or("The update manifest has no valid version")?;
+        let mut release = Release::from_tag(&m.tag);
+        if let Some(page) = m.page_url {
+            release.page = page;
+        }
+        if let Some(file) = m.files.get(&asset_name(&m.tag)) {
+            // Only GitHub's own download address, whatever the manifest says.
+            if file.url.starts_with(&format!("{REPO}/releases/download/")) {
+                release.download = file.url.clone();
+            }
+            release.sha256 = Some(file.sha256.to_ascii_lowercase());
+        }
+        Ok(release)
     }
 }
 
@@ -70,14 +113,61 @@ fn tag_from_url(url: &str) -> Option<&str> {
     (!tag.is_empty()).then_some(tag)
 }
 
-/// Asks GitHub for the latest release.
+/// Finds the latest release: the website's manifest, then github.com's
+/// redirect, then GitHub's API. The first source that answers wins; if none
+/// does, the manifest's error is reported.
 pub fn latest() -> Result<Release, String> {
+    let from_manifest = from_manifest();
+    if from_manifest.is_ok() {
+        return from_manifest;
+    }
+    from_redirect().or_else(|_| from_api()).or(from_manifest)
+}
+
+fn from_manifest() -> Result<Release, String> {
+    let request = Request::open(MANIFEST)?;
+    request.expect_ok()?;
+    let manifest: Manifest = serde_json::from_slice(&request.read_all()?).map_err(|e| format!("Unexpected update manifest: {e}"))?;
+    Release::from_manifest(manifest)
+}
+
+fn from_redirect() -> Result<Release, String> {
     // Only the address the page redirects to is needed, not the page itself.
     let request = Request::open(RELEASES_PAGE)?;
     request.expect_ok()?;
     let url = request.final_url().ok_or("Unexpected reply from GitHub")?;
     let tag = tag_from_url(&url).ok_or("GitHub doesn't list a release yet")?;
     Ok(Release::from_tag(tag))
+}
+
+fn from_api() -> Result<Release, String> {
+    #[derive(serde::Deserialize)]
+    struct ApiRelease {
+        tag_name: String,
+    }
+    let request = Request::open(API_LATEST)?;
+    request.expect_ok()?;
+    let api: ApiRelease = serde_json::from_slice(&request.read_all()?).map_err(|e| format!("Unexpected reply from GitHub: {e}"))?;
+    parse_version(&api.tag_name).ok_or("GitHub doesn't list a release yet")?;
+    Ok(Release::from_tag(&api.tag_name))
+}
+
+/// SHA-256 of `data` as lowercase hex, with Windows' own implementation.
+fn sha256_hex(data: &[u8]) -> Option<String> {
+    use windows_sys::Win32::Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCryptHash};
+    let mut digest = [0u8; 32];
+    let status = unsafe {
+        BCryptHash(
+            BCRYPT_SHA256_ALG_HANDLE,
+            std::ptr::null(),
+            0,
+            data.as_ptr(),
+            u32::try_from(data.len()).ok()?,
+            digest.as_mut_ptr(),
+            32,
+        )
+    };
+    (status == 0).then(|| digest.iter().map(|b| format!("{b:02x}")).collect())
 }
 
 /// Downloads the release's exe into this program's folder, under its name
@@ -98,6 +188,13 @@ pub fn install(release: &Release) -> Result<PathBuf, String> {
     // An exe starts with "MZ"; anything small or different is an error page.
     if bytes.len() < 100_000 || !bytes.starts_with(b"MZ") {
         return Err("The download doesn't look like the program".into());
+    }
+    // The manifest's checksum, when there is one: a damaged or swapped file
+    // is never installed.
+    if let Some(expected) = &release.sha256
+        && sha256_hex(&bytes).as_deref() != Some(expected.as_str())
+    {
+        return Err("The download didn't match its checksum, so nothing was changed".into());
     }
     // Written under a temporary name first, so a half-written file never
     // has the program's name.
@@ -360,6 +457,36 @@ mod tests {
         assert_eq!(release.download, format!("{REPO}/releases/download/v1.5.0/{name}"));
         assert_eq!(release.page, format!("{REPO}/releases/tag/v1.5.0"));
         assert_eq!(sibling(Path::new(r"C:\x\proxy-gui.exe"), "old"), PathBuf::from(r"C:\x\proxy-gui.exe.old"));
+    }
+
+    #[test]
+    fn reads_the_release_manifest() {
+        let name = asset_name("v9.1.0");
+        let json = format!(
+            r#"{{"version":"9.1.0","tag":"v9.1.0","pageUrl":"{REPO}/releases/tag/v9.1.0",
+               "files":{{"{name}":{{"url":"{REPO}/releases/download/v9.1.0/{name}","sha256":"ABCDEF"}}}}}}"#
+        );
+        let r = Release::from_manifest(serde_json::from_str(&json).unwrap()).unwrap();
+        assert_eq!(r.tag, "v9.1.0");
+        assert!(r.is_newer());
+        assert_eq!(r.download, format!("{REPO}/releases/download/v9.1.0/{name}"));
+        assert_eq!(r.sha256.as_deref(), Some("abcdef"));
+
+        // A link anywhere but GitHub's release downloads is ignored.
+        let evil = json.replace(&format!("{REPO}/releases/download/v9.1.0/{name}"), "https://example.com/x.exe");
+        let r = Release::from_manifest(serde_json::from_str(&evil).unwrap()).unwrap();
+        assert_eq!(r.download, format!("{REPO}/releases/download/v9.1.0/{name}"));
+
+        let bad = r#"{"tag":"nonsense","files":{}}"#;
+        assert!(Release::from_manifest(serde_json::from_str(bad).unwrap()).is_err());
+    }
+
+    #[test]
+    fn sha256_matches_the_standard() {
+        assert_eq!(
+            sha256_hex(b"abc").as_deref(),
+            Some("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        );
     }
 
     #[test]

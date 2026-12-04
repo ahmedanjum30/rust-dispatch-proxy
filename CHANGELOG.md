@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.2] - 2026-12-04
+
+### Changed
+- Control panel: **Check for updates** no longer depends on GitHub's request
+  limits. It reads a small update manifest on the project website (GitHub
+  Pages), written by the release workflow once a release's files are up,
+  and falls back to github.com and then GitHub's API only if that fails.
+- Control panel: an update is installed only if its SHA-256 checksum matches
+  the release's (checked with Windows' own SHA-256, so the program stays
+  small).
+- Control panel: the **Open status page** button is gone, and `proxy-gui.exe`
+  no longer includes the browser status page; its window shows the same
+  numbers. The command-line version keeps `/status`. A new cargo feature,
+  `status-page` (on by default), controls it.
+
 ## [1.5.1] - 2026-11-18
 
 ### Added
@@ -213,7 +228,8 @@ First public release.
   compatibility with go-dispatch-proxy.
 - Warning when listening on a non-loopback address without authentication.
 
-[Unreleased]: https://github.com/ahmedanjum30/rust-dispatch-proxy/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/ahmedanjum30/rust-dispatch-proxy/compare/v1.5.2...HEAD
+[1.5.2]: https://github.com/ahmedanjum30/rust-dispatch-proxy/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/ahmedanjum30/rust-dispatch-proxy/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/ahmedanjum30/rust-dispatch-proxy/compare/v1.4.4...v1.5.0
 [1.4.4]: https://github.com/ahmedanjum30/rust-dispatch-proxy/compare/v1.4.3...v1.4.4

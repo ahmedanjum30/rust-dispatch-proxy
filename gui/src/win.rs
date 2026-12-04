@@ -56,7 +56,6 @@ const ID_DETAILS: i32 = 102;
 const ID_START: i32 = 110;
 const ID_STOP: i32 = 111;
 const ID_RESTART: i32 = 112;
-const ID_STATUS_PAGE: i32 = 113;
 const ID_LOG: i32 = 114;
 const ID_CHECK_UPDATES: i32 = 115;
 const ID_MESSAGE: i32 = 120;
@@ -493,7 +492,6 @@ impl App {
         button(self, "Start", ID_START);
         button(self, "Stop", ID_STOP);
         button(self, "Restart", ID_RESTART);
-        button(self, "Open status page", ID_STATUS_PAGE);
         button(self, "Open log", ID_LOG);
         button(self, "Check for updates", ID_CHECK_UPDATES);
         label(self, "", ID_MESSAGE);
@@ -644,9 +642,8 @@ impl App {
         place(ID_START, 14, 48, 80, 28);
         place(ID_STOP, 100, 48, 80, 28);
         place(ID_RESTART, 186, 48, 90, 28);
-        place(ID_STATUS_PAGE, 292, 48, 130, 28);
-        place(ID_LOG, 428, 48, 90, 28);
-        place(ID_CHECK_UPDATES, 528, 48, 140, 28);
+        place(ID_LOG, 292, 48, 90, 28);
+        place(ID_CHECK_UPDATES, 392, 48, 140, 28);
 
         // The message line always has its place, so messages never move
         // anything; the notices below it take room only when shown.
@@ -843,7 +840,6 @@ impl App {
                 self.stop();
                 self.start();
             }
-            (ID_STATUS_PAGE, BN_CLICKED) => control::open(&format!("http://127.0.0.1:{}/status", self.settings.port)),
             (ID_LOG, BN_CLICKED) => {
                 let log = settings::log_path();
                 if log.exists() {
@@ -970,7 +966,6 @@ impl App {
         self.enable(ID_START, !self.running);
         self.enable(ID_STOP, self.running);
         self.enable(ID_RESTART, self.running);
-        self.enable(ID_STATUS_PAGE, self.running);
         let manual = !self.settings.auto;
         self.enable(ID_ADDR_LABEL, manual);
         self.enable(ID_ADDR, manual);
